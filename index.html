@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Only our own files run here, and the only connection allowed out is a secure
+     WebSocket (the MQTT broker). The broker login never goes anywhere else. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src wss:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#16130f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lamp">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<title>Friendship Lamp</title>
+</head>
+<body data-view="home">
+<main>
+  <header>
+    <button class="icon-btn" id="back" aria-label="Back" hidden>‹</button>
+    <h1 id="title">My lamp</h1>
+    <span class="chip" id="chip" role="status"><i></i><span>Connecting…</span></span>
+    <button class="icon-btn" id="gear" aria-label="Settings">⚙︎</button>
+  </header>
+
+  <div class="banner" id="problem" hidden></div>
+
+  <!-- =============================================================== HOME -->
+  <div class="view" id="v-home">
+    <section class="card incoming" id="incoming" hidden>
+      <h3><i></i><span id="inTitle"></span></h3>
+      <p class="muted" id="inSub"></p>
+      <div class="row">
+        <button class="btn primary" id="replyBtn">Send it back ♥</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="stage">
+        <div class="halo" id="halo"></div>
+        <div class="dots" id="dots" aria-hidden="true"></div>
+        <button class="big" id="send">Send</button>
+      </div>
+      <p class="hint" id="hint" aria-live="polite"></p>
+      <h2>Your colour</h2>
+      <div class="swatches" id="swatches" role="group" aria-label="Your colour"></div>
+    </section>
+
+    <section class="card" id="recentCard" hidden>
+      <h2>Recent</h2>
+      <ul class="recent" id="recent"></ul>
+    </section>
+  </div>
+
+  <!-- ===================================================== CONNECT/SETTINGS -->
+  <div class="view" id="v-settings">
+    <section class="card" id="intro">
+      <h3>Send light from anywhere</h3>
+      <p class="lede">This page talks to your lamps through the internet, so it works away from home. Fill this in once on each phone; it stays saved in this browser only.</p>
+      <p class="lede" id="introLink" hidden>Most of it came with your link. Only the broker password is missing.</p>
+    </section>
+
+    <section class="card">
+      <h2>Names</h2>
+      <label for="myName">Your name</label>
+      <input type="text" id="myName" maxlength="24" placeholder="e.g. Andrés" autocomplete="off">
+      <label for="friendName">Your friend's name</label>
+      <input type="text" id="friendName" maxlength="24" placeholder="e.g. María" autocomplete="off">
+      <label>Which lamp is yours?</label>
+      <div class="seg" id="lampId" role="group" aria-label="Which lamp is yours"><button type="button" data-v="A">Lamp A</button><button type="button" data-v="B">Lamp B</button></div>
+      <p class="muted">The one you chose when you set up your own lamp.</p>
+    </section>
+
+    <section class="card">
+      <h2>Connection</h2>
+      <label for="pairKey">Pair key</label>
+      <input type="text" id="pairKey" maxlength="64" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="same as on the lamps">
+      <label for="host">Broker address</label>
+      <input type="text" id="host" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="xxxxxxxx.s1.eu.hivemq.cloud">
+      <label for="user">Broker user (this phone's own)</label>
+      <input type="text" id="user" autocapitalize="off" spellcheck="false" autocomplete="username">
+      <label for="pass">Broker password</label>
+      <input type="password" id="pass" autocomplete="current-password">
+      <p class="muted">Make a separate broker user for each phone (HiveMQ → Access Management), not a lamp's.</p>
+      <label for="holdMinutes">How long their light stays on</label>
+      <select id="holdMinutes">
+        <option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option>
+        <option value="60">1 hour</option><option value="180">3 hours</option><option value="720">12 hours</option>
+      </select>
+      <p class="muted">Set it the same as on your lamp, so this page knows when to offer Reply.</p>
+      <p class="err" id="formErr" role="alert"></p>
+      <button class="btn primary block" id="connect">Connect</button>
+    </section>
+
+    <section class="card" id="manage" hidden>
+      <h2>Share</h2>
+      <p class="muted" id="inviteText">Send your friend a link to this page with everything filled in except the password.</p>
+      <button class="btn block" id="invite">Copy a link for your friend</button>
+      <h2 class="spaced">This phone</h2>
+      <button class="btn danger block" id="forget">Forget this phone</button>
+    </section>
+  </div>
+
+  <p class="foot">Friendship Lamp · remote · <a href="https://github.com/Electronics-AndresForero/friendship-lamps-remote" rel="noopener">source</a></p>
+</main>
+<div id="toast" role="status"></div>
+
+<script src="vendor/mqtt-5.17.0.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
