@@ -79,12 +79,15 @@
       <label for="pairKey">Pair key</label>
       <input type="text" id="pairKey" maxlength="64" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="same as on the lamps">
       <label for="host">Broker address</label>
-      <input type="text" id="host" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="xxxxxxxx.s1.eu.hivemq.cloud">
+      <input type="text" id="host" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="xxxxxxxx.ala.eu-central-1.emqxsl.com">
+      <label for="wsPort">WebSocket port (TLS)</label>
+      <input type="number" id="wsPort" min="1" max="65535" value="8084" inputmode="numeric">
+      <p class="muted">Not the lamps' 8883. EMQX shows it as "WebSocket over TLS/SSL Port" (8084).</p>
       <label for="user">Broker user (this phone's own)</label>
       <input type="text" id="user" autocapitalize="off" spellcheck="false" autocomplete="username">
       <label for="pass">Broker password</label>
       <input type="password" id="pass" autocomplete="current-password">
-      <p class="muted">Make a separate broker user for each phone (HiveMQ → Access Management), not a lamp's.</p>
+      <p class="muted">Make a separate broker user for each phone (in EMQX: Access Control → Authentication), not a lamp's.</p>
       <label for="holdMinutes">How long their light stays on</label>
       <select id="holdMinutes">
         <option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option>

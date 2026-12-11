@@ -5,8 +5,8 @@ Send light to your friend's lamp from anywhere: a phone page that talks to the l
 **Open it:** https://electronics-andresforero.github.io/friendship-lamps-remote/
 
 ## Set-up (once per phone)
-1. In HiveMQ Cloud → *Access Management*, create a **separate user for this phone** with publish + subscribe permission. Don't reuse a lamp's login.
-2. Open the page, fill in your name, your friend's name, which lamp is yours (A or B), the pair key, the broker address and the phone's user/password. Tap **Connect**.
+1. In your broker's console (EMQX Cloud: *Access Control → Authentication*), create a **separate user for this phone**. Don't reuse a lamp's login.
+2. Open the page, fill in your name, your friend's name, which lamp is yours (A or B), the pair key, the broker address, its **WebSocket over TLS** port (EMQX: 8084) and the phone's user/password. Tap **Connect**.
 3. Add it to the home screen. Then use ⚙ → **Copy a link for your friend**: the link fills everything in for them except the password, which you send separately.
 
 ## What it does
@@ -15,8 +15,8 @@ Send light to your friend's lamp from anywhere: a phone page that talks to the l
 - "Sent ✓" only appears once the broker has acknowledged the message.
 
 ## Privacy and security
-- Everything you type stays in this browser's `localStorage`. The page has no server: it's static files, and the only connection it opens is to your broker (`wss://<host>:8884/mqtt`). A Content-Security-Policy blocks everything else.
-- The `#join=` invite link carries the pair key and broker address but never a password. The part after `#` is not sent to the web server.
+- Everything you type stays in this browser's `localStorage`. The page has no server: it's static files, and the only connection it opens is to your broker (`wss://<host>:<port>/mqtt`). A Content-Security-Policy blocks everything else.
+- The `#join=` invite link carries the pair key, broker address and port but never a password. The part after `#` is not sent to the web server.
 - Anyone using this page needs a broker login, so the public page alone gives nobody access to your lamps.
 - Your own lamp at home isn't told about a light sent from here (the lamps only listen to each other).
 

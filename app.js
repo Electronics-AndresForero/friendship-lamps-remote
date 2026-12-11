@@ -14,12 +14,12 @@ const $ = id => document.getElementById(id);
 const PALETTE = ['#ff6a00','#ff2d55','#ff9ec7','#b44dff','#3d6bff','#00c2ff','#00e0a0','#7cff3d','#ffd400','#ffffff'];
 const N = 16;
 const STORE = 'flamp.remote.v1', RECENT = 'flamp.remote.recent.v1';
-const WS_PORT = 8884, WS_PATH = '/mqtt';      // HiveMQ Cloud's WebSocket endpoint
+const WS_PORT = 8084, WS_PATH = '/mqtt';      // EMQX Cloud's secure WebSocket endpoint (default port)
 const SEND_TIMEOUT_MS = 8000;
 
 // ------------------------------------------------------------------ storage --
 function readJson(k, fallback){ try { return JSON.parse(localStorage.getItem(k)) ?? fallback; } catch(e){ return fallback; } }
-let C = readJson(STORE, null);   // {lampId, myName, friendName, pairKey, host, user, pass, holdMinutes, myColor}
+let C = readJson(STORE, null);   // {lampId, myName, friendName, pairKey, host, wsPort, user, pass, holdMinutes, myColor}
 const save = () => localStorage.setItem(STORE, JSON.stringify(C));
 
 // --------------------------------------------------------------- validation --
@@ -33,7 +33,9 @@ function checkPairKey(s){ if (!s) return 'Enter the pair key: the same one both 
   if (!/^[A-Za-z0-9._-]+$/.test(s)) return 'The pair key uses only letters, digits, - _ and .'; }
 function checkHost(s){ if (!s) return 'Enter the broker address.';
   if (s.length > 253 || !/^[A-Za-z0-9.-]+$/.test(s) || /^[.-]|[.-]$/.test(s))
-    return 'The broker address looks wrong. It\'s like xxxxxxxx.s1.eu.hivemq.cloud, without https:// or a port.'; }
+    return 'The broker address looks wrong. It\'s like xxxxxxxx.ala.eu-central-1.emqxsl.com, without wss:// or a port.'; }
+const checkPort = p => Number.isInteger(p) && p >= 1 && p <= 65535 ? '' : 'The WebSocket port is a number from 1 to 65535 (EMQX: 8084).';
+const portOf = cfg => cfg.wsPort || WS_PORT;   // set-ups saved before the port setting existed
 
 // ----------------------------------------------------------------- protocol --
 const other = () => C.lampId === 'A' ? 'B' : 'A';
@@ -94,7 +96,7 @@ const isAuthError = e => !!e && [4, 5, 134, 135].includes(e.code);   // MQTT 3.1
 function openClient(cfg){
   let settled = false, resolve;
   const first = new Promise(r => resolve = r);
-  const c = mqtt.connect(`wss://${cfg.host}:${WS_PORT}${WS_PATH}`, {
+  const c = mqtt.connect(`wss://${cfg.host}:${portOf(cfg)}${WS_PATH}`, {
     clientId: 'flamp-web-' + randomId(6),   // never the lamp's id: that would kick the lamp off
     username: cfg.user, password: cfg.pass,
     protocolVersion: 4, clean: true, keepalive: 30,
@@ -278,13 +280,14 @@ function readJoinLink(){
     const j = JSON.parse(unb64u(h.slice(6)));
     if (j.v !== 1) throw 0;
     const p = {lampId: j.id, myName: j.me || '', friendName: j.friend || '', pairKey: j.key, host: j.host,
-               holdMinutes: +j.hold || 30};
-    if (!['A','B'].includes(p.lampId) || checkPairKey(p.pairKey) || checkHost(p.host) || checkName(p.myName) || checkName(p.friendName)) throw 0;
+               wsPort: j.port === undefined ? WS_PORT : j.port, holdMinutes: +j.hold || 30};
+    if (!['A','B'].includes(p.lampId) || checkPairKey(p.pairKey) || checkHost(p.host) || checkPort(p.wsPort)
+        || checkName(p.myName) || checkName(p.friendName)) throw 0;
     pending = p;
   } catch(e) { toast("That link didn't work. Fill the form in by hand."); }
 }
 function inviteLink(){
-  const j = {v: 1, id: other(), me: C.friendName, friend: C.myName, key: C.pairKey, host: C.host, hold: C.holdMinutes};
+  const j = {v: 1, id: other(), me: C.friendName, friend: C.myName, key: C.pairKey, host: C.host, port: portOf(C), hold: C.holdMinutes};
   return location.origin + location.pathname + '#join=' + b64u(JSON.stringify(j));
 }
 $('invite').onclick = async () => {
@@ -303,7 +306,7 @@ function fillForm(){
   $('manage').hidden = !C;
   $('myName').value = v.myName || ''; $('friendName').value = v.friendName || '';
   seg($('lampId'), v.lampId || '');
-  $('pairKey').value = v.pairKey || ''; $('host').value = v.host || '';
+  $('pairKey').value = v.pairKey || ''; $('host').value = v.host || ''; $('wsPort').value = v.wsPort || WS_PORT;
   $('user').value = pending ? '' : (v.user || ''); $('pass').value = pending ? '' : (v.pass || '');
   const hs = $('holdMinutes'), hm = v.holdMinutes || 30;
   if (![...hs.options].some(o => +o.value === hm)) hs.add(new Option(hm+' minutes', hm));
@@ -314,13 +317,13 @@ function fillForm(){
 function readForm(){
   let host = $('host').value.trim().replace(/^(wss?|https?|mqtts?):\/\//i, '').replace(/[:/].*$/, '');
   return {lampId: $('lampId').dataset.v, myName: $('myName').value.trim(), friendName: $('friendName').value.trim(),
-          pairKey: $('pairKey').value.trim(), host, user: $('user').value.trim(), pass: $('pass').value,
+          pairKey: $('pairKey').value.trim(), host, wsPort: +$('wsPort').value, user: $('user').value.trim(), pass: $('pass').value,
           holdMinutes: +$('holdMinutes').value, myColor: (C && C.myColor) || PALETTE[0]};
 }
 function checkForm(f){
   return checkName(f.myName) || checkName(f.friendName)
     || (!['A','B'].includes(f.lampId) ? 'Choose which lamp is yours: A or B.' : '')
-    || checkPairKey(f.pairKey) || checkHost(f.host)
+    || checkPairKey(f.pairKey) || checkHost(f.host) || checkPort(f.wsPort)
     || (!f.user || !f.pass ? 'Enter this phone\'s broker user and password.' : '');
 }
 $('connect').onclick = async () => {
@@ -339,8 +342,8 @@ $('connect').onclick = async () => {
   } else {
     o.c.end(true);
     $('formErr').textContent = r.why === 'auth'
-      ? 'The broker refused this user or password. Check them in HiveMQ → Access Management.'
-      : `Can't reach the broker at ${f.host}. Check the address and this phone's internet connection.`;
+      ? 'The broker refused this user or password. Check them in EMQX → Access Control → Authentication.'
+      : `Can't reach the broker at ${f.host}:${f.wsPort}. Check the address, the WebSocket port and this phone's internet connection.`;
   }
 };
 // Recent belongs to one pairing: start it afresh when the pairing changes.
